@@ -9,7 +9,7 @@ from .prompts import CHALLENGER_PROMPT, VERIFIER_PROMPT, WEAK_SOLVER_PROMPT, STR
 
 # Strong roles (Challenger, Verifier, Strong Solver, Judge)
 # -> DS2API relay at :5001 -- OpenAI-compatible /v1/chat/completions
-DS2API_BASE_URL = "http://localhost:5001/v1"
+DS2API_BASE_URL = "http://localhost:6011"
 DS2API_KEY      = "your-api-key-1"   # Must match config.json -> keys[]
 DS2API_MODEL    = "deepseek-v4-flash"  # Switch to "deepseek-v4-pro" for higher quality
 
@@ -184,13 +184,17 @@ class AutodataAgents:
     # Backend: DS2API (strong role, temperature=0 for determinism)
     # ------------------------------------------------------------------
 
-    def generate_strong_answer(self, question: str, context: str = "") -> str:
-        """Strong solver uses the Challenger-generated context for grounded reasoning."""
-        if self.use_fixtures:
-            return TEST_FIXTURES["strong_answer"]
+    def generate_strong_answer(self, question: str, context: str = "", rubric: list = None) -> str:
+        if rubric is None:
+            rubric = []
+        rubric_str = "\n".join([f"- {r}" for r in rubric])
 
-        prompt = STRONG_SOLVER_PROMPT.format(question=question, context=context)
-        return call_ds2api(prompt, temperature=0.0)
+        prompt = STRONG_SOLVER_PROMPT.format(
+            question=question, 
+            context=context,
+            rubric=rubric_str
+        )
+        return call_ds2api(prompt, temperature=0.0).strip()
 
     # ------------------------------------------------------------------
     # Combined Judge -- scores all 3 answers against the rubric in one call

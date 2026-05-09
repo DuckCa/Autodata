@@ -14,7 +14,7 @@ def calculate_scores(judge_data: dict) -> dict:
         "gap": round(gap, 2)
     }
 
-def accept_reject_logic(scores: dict, gap_threshold: float = 0.3, min_strong: float = 0.6, max_weak: float = 0.5) -> tuple:
+def accept_reject_logic(scores: dict, gap_threshold: float = 0.3, min_strong: float = 1.0, max_weak: float = 0.4) -> tuple:
     """Decide to Accept or Reject based on scores.
     Per Plan:
     - strong_score must be >= 0.8
@@ -33,22 +33,37 @@ def accept_reject_logic(scores: dict, gap_threshold: float = 0.3, min_strong: fl
         
     return True, "accepted"
 
-def build_feedback(rejection_history: list) -> str:
-    """Create structured feedback for Challenger"""
-    if not rejection_history:
-        return ""
+def build_feedback(rejection_history: list, accepted_history: list = None) -> str:
+    """Create structured feedback for Challenger including both successes and failures."""
+    if accepted_history is None:
+        accepted_history = []
         
-    feedback = "Below is the history of rejected questions you created. Please improve:\n"
-    for item in rejection_history:
-        rnd = item.get("round", "?")
-        reason = item.get("reason", "")
-        feedback += f"- Round {rnd}: Rejected because '{reason}'.\n"
-        if reason == "weak_too_high":
-            feedback += f"  (Weak score was {item.get('weak_score', '?')} - too high. The question was too easy; a small model could answer it from general knowledge. Ask something more specific to the design decisions in the source.)\n"
-        elif reason == "gap_too_small":
-            feedback += f"  (Gap was too small. Strong solver barely outperformed the weak solver - the question did not require deep document-specific reasoning.)\n"
-        elif reason == "weak_too_high_or_gap_small" and "weak_score" in item:
-            feedback += f"  (Average Weak score is {item['weak_score']}, which is too high. The question is too easy!)\n"
+    feedback = ""
+    
+    # 1. Report accepted questions to Challenger avoid repeat 
+    if accepted_history:
+        feedback += "### PREVIOUSLY ACCEPTED QUESTIONS (DO NOT REPEAT THESE):\n"
+        for i, q in enumerate(accepted_history):
+            feedback += f"{i+1}. {q}\n"
+        feedback += "-> REQUIREMENT: You MUST generate a new question with a DIFFERENT Channel, Tone, or Word Limit from the ones above.\n\n"
+        
+    # 2. Report rejected questions to Challenger to avoid repeat
+    if rejection_history:
+        feedback += "### REJECTED ATTEMPTS HISTORY (AVOID THESE MISTAKES):\n"
+        for item in rejection_history:
+            rnd = item.get("round", "?")
+            reason = item.get("reason", "")
+            feedback += f"- Round {rnd} rejected because: '{reason}'.\n"
             
-    feedback += "\nRequirement: Create a deeper, more difficult question for small models, but still strictly grounded in the Context.\n"
+            if reason == "missing_constraints":
+                feedback += "  (Fix: Ensure channel, word count, and tone are explicitly stated in the question.)\n"
+            elif reason == "impossible_constraints":
+                feedback += "  (Fix: Constraints contradicted each other. Make it logical.)\n"
+            elif reason == "missing_variables":
+                feedback += "  (Fix: Context lacked Name or Offer needed for personalization.)\n"
+            elif reason == "weak_too_high":
+                feedback += "  (Fix: The task was too easy. Make constraints stricter.)\n"
+            elif reason == "gap_too_small":
+                feedback += "  (Fix: The task wasn't challenging enough for the Strong Model to stand out.)\n"
+                
     return feedback
