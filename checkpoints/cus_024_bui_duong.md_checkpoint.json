@@ -1,0 +1,16 @@
+{
+  "round": 27,
+  "state": {
+    "rejection_history": [],
+    "accepted_count": 6,
+    "accepted_history": [
+      "Write an ENGLISH Push Notification marketing payload as valid JSON. The JSON MUST strictly follow this schema: {\"campaign_id\": \"...\", \"content_variants\": [{\"type\": \"Direct\", \"text\": \"...\"}, {\"type\": \"Emotional\", \"text\": \"...\"}]}. Each variant text must be under 30 words. Tone: value-driven with clear discount benefit (20% off) and non-aggressive urgency (5 days left). Personalize with [Name] and [Offer]. Use exact offer phrase: '20% off on Gaming Chairs & Peripherals'.",
+      "Write an ENGLISH Email Subject Line marketing payload as valid JSON. The JSON MUST strictly follow this schema: {\"campaign_id\": \"...\", \"content_variants\": [{\"type\": \"Direct\", \"text\": \"...\"}, {\"type\": \"Emotional\", \"text\": \"...\"}]}. Each variant text must be under 25 words. Tone: enthusiastic and benefit-focused, highlighting the 20% discount and clear value for gamers, with non-aggressive mention of 5-day expiry. Personalize with [Name] and [Offer]. Use exact offer phrase: '20% off on Gaming Chairs & Peripherals'.",
+      "Write an ENGLISH SMS marketing payload as valid JSON. The JSON MUST strictly follow this schema: {\"campaign_id\": \"...\", \"content_variants\": [{\"type\": \"Direct\", \"text\": \"...\"}, {\"type\": \"Emotional\", \"text\": \"...\"}]}. Each variant text must be under 18 words. Tone: enthusiastic and value-focused, highlighting the 20% discount and 5-day expiry in a non-pressuring way. Personalize with [Name] and [Offer]. Use exact offer phrase: '20% off on Gaming Chairs & Peripherals'.",
+      "Write an ENGLISH Push Notification marketing payload as valid JSON. The JSON MUST strictly follow this schema: {\"campaign_id\": \"...\", \"content_variants\": [{\"type\": \"Direct\", \"text\": \"...\"}, {\"type\": \"Emotional\", \"text\": \"...\"}]}. Each variant text must be under 28 words. Tone: casual and friendly, highlighting the gaming chair/peripheral deal with a soft deadline (5 days left). Personalize with [Name] and [Offer]. Use exact offer phrase: '20% off on Gaming Chairs & Peripherals'.",
+      "Write an ENGLISH Push Notification marketing payload as valid JSON. The JSON MUST strictly follow this schema: {\"campaign_id\": \"...\", \"content_variants\": [{\"type\": \"Direct\", \"text\": \"...\"}, {\"type\": \"Emotional\", \"text\": \"...\"}]}. Each variant text must be under 20 words. Tone: playful and gamer-friendly, emphasizing the 20% discount and 5-day window without pressure. Personalize with [Name] and [Offer]. Use exact offer phrase: '20% off on Gaming Chairs & Peripherals'.",
+      "Write an ENGLISH Email Subject Line marketing payload as valid JSON. The JSON MUST strictly follow this schema: {\"campaign_id\": \"...\", \"content_variants\": [{\"type\": \"Direct\", \"text\": \"...\"}, {\"type\": \"Emotional\", \"text\": \"...\"}]}. Each variant text must be under 22 words. Tone: concise and exciting, emphasizing the gaming gear upgrade opportunity with a clear 20% discount and a non-pressuring 5-day window. Personalize with [Name] and [Offer]. Use exact offer phrase: '20% off on Gaming Chairs & Peripherals'."
+    ]
+  },
+  "timestamp": "2026-05-10T20:08:40.172238"
+}

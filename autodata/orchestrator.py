@@ -1,11 +1,11 @@
 ﻿import os
 from datetime import datetime, timezone
 from .agents import AutodataAgents
-from .evaluator import calculate_scores, accept_reject_logic, build_feedback
+from .evaluator import calculate_scores, accept_reject_logic, build_feedback, deterministic_word_count_check, deterministic_language_check
 from .storage import save_checkpoint, load_checkpoint, clear_checkpoint, append_to_jsonl
 
-MAX_ROUNDS = 15
-TARGET_SUCCESS = 3
+MAX_ROUNDS = 30
+TARGET_SUCCESS = 9
 
 def process_document(doc_id: str, source_doc: str, use_fixtures: bool = False, bypass_qv: bool = False):
     """
@@ -40,7 +40,7 @@ def process_document(doc_id: str, source_doc: str, use_fixtures: bool = False, b
             continue
             
         print(f"Question: {question}")
-        print(f"Context (Challenger-generated): {challenger_context[:120]}...")
+        print(f"Context (Challenger-generated): {str(challenger_context)[:120]}...")
         
         # Step 2: Quality Verifier
         if bypass_qv:
@@ -73,7 +73,16 @@ def process_document(doc_id: str, source_doc: str, use_fixtures: bool = False, b
         scores = calculate_scores(j_data)
         print(f"[Scores] Weak: {scores['weak_score']}, Strong: {scores['strong_score']}, Gap: {scores['gap']}")
         
-        is_accepted, reason = accept_reject_logic(scores)
+        # Deterministic checks (word count and language) BEFORE accept/reject logic
+        pass_wc, reason_wc = deterministic_word_count_check(question, strong_ans)
+        pass_lang, reason_lang = deterministic_language_check(source_doc, strong_ans)
+        
+        if not pass_wc:
+            is_accepted, reason = False, reason_wc
+        elif not pass_lang:
+            is_accepted, reason = False, reason_lang
+        else:
+            is_accepted, reason = accept_reject_logic(scores)
         
         if is_accepted:
             accepted_count += 1

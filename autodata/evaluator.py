@@ -1,4 +1,61 @@
 # -*- coding: utf-8 -*-
+import json
+import re
+from .utils import count_words, remove_vietnamese_name
+
+def deterministic_word_count_check(question: str, reference_answer: str) -> tuple[bool, str]:
+    """Check word limit using Python — strictly less than N words."""
+    match = re.search(r'under (\d+) words', question)
+    if not match:
+        return True, ""
+
+    max_words = int(match.group(1))
+
+    try:
+        data = json.loads(reference_answer)
+        variants = data.get("content_variants", [])
+        for variant in variants:
+            text = variant.get("text", "")
+            word_count = count_words(text)
+            if word_count >= max_words:
+                return False, (
+                    f"Python Check: Variant '{variant.get('type')}' "
+                    f"has {word_count} words (Limit: strictly < {max_words})."
+                )
+    except Exception as e:
+        return False, f"Python Check: Failed to parse JSON — {str(e)}"
+
+    return True, ""
+
+def deterministic_language_check(source_doc: str, reference_answer: str) -> tuple[bool, str]:
+    """Ensure variant text is 100% English, except for customer name."""
+    vietnamese_pattern = re.compile(
+        r'[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]',
+        re.IGNORECASE
+    )
+
+    # Extract customer name from the original Markdown source document
+    customer_name = ""
+    name_match = re.search(r'\*\*Name:\*\*\s*(.*)', source_doc)
+    if name_match:
+        customer_name = name_match.group(1).strip()
+
+    try:
+        data = json.loads(reference_answer)
+        variants = data.get("content_variants", [])
+        for variant in variants:
+            text = variant.get("text", "")
+            if customer_name:
+                text = remove_vietnamese_name(text, customer_name)
+            if vietnamese_pattern.search(text):
+                return False, (
+                    f"Language Check: Variant '{variant.get('type')}' "
+                    f"contains forbidden Vietnamese characters."
+                )
+    except Exception as e:
+        return False, f"Language Check: Failed to parse JSON — {str(e)}"
+
+    return True, ""
 def calculate_scores(judge_data: dict) -> dict:
     """Calculate average Weak score and Gap score"""
     weak_1 = float(judge_data.get("weak_1_score", 0))

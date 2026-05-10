@@ -2,6 +2,7 @@ import json
 import urllib.request
 import urllib.error
 from .prompts import CHALLENGER_PROMPT, VERIFIER_PROMPT, WEAK_SOLVER_PROMPT, STRONG_SOLVER_PROMPT, JUDGE_PROMPT
+from .utils import strip_markdown_json
 
 # ---------------------------------------------------------------------------
 # Backend configuration
@@ -177,7 +178,8 @@ class AutodataAgents:
             )
 
         prompt = WEAK_SOLVER_PROMPT.format(question=question)
-        return call_ollama_weak(prompt)
+        raw = call_ollama_weak(prompt)
+        return strip_markdown_json(raw)
 
     # ------------------------------------------------------------------
     # Strong Solver -- answers WITH Challenger-generated context
@@ -190,11 +192,12 @@ class AutodataAgents:
         rubric_str = "\n".join([f"- {r}" for r in rubric])
 
         prompt = STRONG_SOLVER_PROMPT.format(
-            question=question, 
+            question=question,
             context=context,
             rubric=rubric_str
         )
-        return call_ds2api(prompt, temperature=0.0).strip()
+        raw = call_ds2api(prompt, temperature=0.0)
+        return strip_markdown_json(raw)
 
     # ------------------------------------------------------------------
     # Combined Judge -- scores all 3 answers against the rubric in one call
@@ -210,6 +213,11 @@ class AutodataAgents:
         strong_answer: str,
         context: str = "",
     ) -> dict:
+        # Strip markdown from all answers before judge
+        weak_1 = strip_markdown_json(weak_1)
+        weak_2 = strip_markdown_json(weak_2)
+        strong_answer = strip_markdown_json(strong_answer)
+
         if self.use_fixtures:
             return {
                 "weak_1_score": 0.4,

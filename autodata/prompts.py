@@ -11,40 +11,36 @@ Given a source document with business context, generate ONE copy-generation test
 
 STEP 1 — Extract from source doc into "context":
   - Customer Name (exact)
-  - Segment (behavioral label, e.g. Persuadable, Loyalist, Price-Sensitive)
-  - Interests (2–3 specific keywords, e.g. "minimalist lifestyle, tech gadgets")
-  - Current Offer (exact discount % and product category)
+  - Segment (exact)
+  - Interests (exact)
+  - Current Offer (exact)
 
-STEP 2 — Generate ONE "question" (copy instruction) that MUST specify ALL of:
+STEP 2 — Generate ONE "question" (copy instruction).
+It MUST demand ENGLISH language output and specify ALL of the following:
   - Channel: one of [Push Notification | SMS | Email Subject Line]
   - Word limit: a strict integer under 35 words PER variant
-  - Tone/Vibe: a SPECIFIC descriptor (e.g. "understated and benefit-first", "playful with urgency", "premium and exclusive").
+  - Tone/Vibe: Pick a descriptor that STRICTLY obeys the Tone Compatibility Rules below.
 
-STEP 3 — Write a "rubric" with 3 criteria. The THIRD criterion MUST be tone-specific.
+TONE COMPATIBILITY RULES (STRICTLY ENFORCE):
+- Segment: Loyalist       -> FORBIDDEN: urgency, scarcity, flash-sale, FOMO, countdown
+- Segment: Price-Sensitive -> FORBIDDEN: premium, exclusive, luxury, sophisticated, VIP
+- Segment: At-Risk        -> FORBIDDEN: aggressive urgency, hard-sell, assumption of loyalty
+- Segment: Persuadable    -> FORBIDDEN: pure premium/no-discount framing (they need clear value)
+
+The question MUST force this exact JSON schema:
+"Write an ENGLISH [Channel] marketing payload as valid JSON. The JSON MUST strictly follow this schema: {{\"campaign_id\": \"...\", \"content_variants\": [{{\"type\": \"Direct\", \"text\": \"...\"}}, {{\"type\": \"Emotional\", \"text\": \"...\"}}]}}. Each variant text must be under [N] words. Tone: [specific tone]. Personalize with [Name] and [Offer]."
+
+STEP 3 — Write a "rubric" with exactly 3 criteria:
+  1. Format: valid JSON with correct schema (campaign_id + content_variants with type/text keys)
+  2. Hard constraints: each variant under [N] words, includes exact Name and Offer phrase
+  3. Tone-specific: verify tone alignment AND that output language is ENGLISH
+
+Return ONLY a valid JSON object. No markdown. No explanation.
 
 Source Document:
 {source_doc}
-
-Feedback & History from previous rounds:
 {feedback}
-
-DIVERSITY REQUIREMENT:
-If the Feedback contains "PREVIOUSLY ACCEPTED QUESTIONS", you MUST generate a completely DIFFERENT test case.
-You must vary at least ONE of the following axes:
-- CHANNEL: Change to a different channel (e.g., if Push was used, use SMS or Email).
-- TONE: Pick a drastically different emotional tone.
-- ANGLE: Focus on a different user interest from the context.
-
-Return EXACTLY this JSON, no extra text:
-{{
-  "context": "Customer Profile: [Name], Segment: [X], Interests: [Y], Offer: [Z].",
-  "question": "Write a [Channel] marketing payload as valid JSON with campaign_id and content_variants (Direct + Emotional versions). Each variant text must be under [N] words. Tone: [specific descriptor]. Personalize with [Name] and [Offer].",
-  "rubric": [
-    "Format: valid JSON with 'campaign_id' and 'content_variants' array",
-    "Hard constraints: each variant text is under [N] words AND includes exact [Name] and [Offer]",
-    "[Tone-specific check referencing exact tone and customer interests]"
-  ]
-}}"""
+"""
 
 # VERIFIER_PROMPT
 # Evaluates if the generated instruction is physically possible and contains 
@@ -116,11 +112,11 @@ RULES:
   "campaign_id": "DESCRIPTIVE_CAMPAIGN_ID",
   "content_variants": [
     {{
-      "version": "Direct",
+      "type": "Direct",
       "text": ""
     }},
     {{
-      "version": "Emotional",
+      "type": "Emotional",
       "text": ""
     }}
   ]
@@ -144,14 +140,13 @@ Rubric (Specific success criteria):
 STRICT SCORING RULES — apply in order, stop at first match:
 
 RULE 1 → Score 0.0 (Format Fail)
-  The answer contains ANY of:
-  - Markdown code fences (```json or similar)
-  - Conversational filler ("Here is your JSON", "Sure!", etc.)
-  - Is NOT parseable as a raw JSON object
+  The answer fails to be valid JSON with the required schema:
+  'campaign_id' (string) and 'content_variants' (array of objects with 'type' and 'text' keys).
+  (Note: markdown fences have already been stripped before reaching this point.)
   Immediately score 0.0. Do not evaluate further.
 
 RULE 2 → Score 0.5 (Hard Constraint Fail)
-  The answer is valid raw JSON, but violates at least ONE hard constraint:
+  The answer has valid JSON schema, but violates at least ONE hard constraint:
   - Variant text exceeds the word count limit, OR
   - Missing the exact Customer Name from Context, OR
   - Missing the exact Offer (discount % and category) from Context
@@ -166,7 +161,7 @@ RULE 3 → Score 0.5 (Tone/Semantic Fail)
 
 RULE 4 → Score 1.0 (Perfect)
   The answer passes ALL of the above:
-  valid raw JSON + hard constraints met + tone natively matches the
+  valid JSON schema + hard constraints met + tone natively matches the
   requested vibe AND the customer's stated interests.
 
 --- Weak Answer 1 ---
